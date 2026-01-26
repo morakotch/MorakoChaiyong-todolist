@@ -1,0 +1,47 @@
+C4Component
+title Component diagram for ICT To Do List Web API
+
+Person(student, "Student", "Manages personal tasks and tracks course work")
+Person(instructor, "Instructor", "Views teaching tasks and monitors deadlines")
+Person(admin, "System Administrator", "Manages configuration and monitors sync")
+
+ContainerDb(database, "Database", "PostgreSQL", "Stores profiles, tasks, sync data")
+System_Ext(mycourses, "MyCourses", "External e-learning system")
+
+Container_Boundary(web_api, "Web API", "Python, FastAPI") {
+    Container_Boundary(auth_layer, "Authentication Layer") {
+        Component(auth_component, "Authentication and Authorization Component", "FastAPI Router + Python", "Handles login, token validation, and access control")
+    }
+    
+    Container_Boundary(task_layer, "Task Management Layer") {
+        Component(task_component, "Task Management Component", "FastAPI Router + Python", "Handles CRUD operations for manual and imported tasks")
+        Component(data_access, "Data Access Component", "SQLAlchemy", "Provides repository functions for PostgreSQL access with transactions")
+    }
+    
+    Container_Boundary(sync_layer, "Synchronization Layer") {
+        Component(sync_orchestrator, "MyCourses Sync Orchestrator Component", "Python Class", "Manages sync workflow, decides when to call external services")
+        Component(mycourses_client, "MyCourses Client Component", "Python Module", "Calls MyCourses web services, handles HTTPS requests and JSON parsing")
+        Component(mapping_component, "Mapping Component", "Python Module", "Converts MyCourses data into internal task model")
+        Component(sync_history, "Sync History Component", "Python Class", "Records sync outcomes and provides data for admin monitoring")
+    }
+}
+
+Rel(student, auth_component, "Authenticates", "HTTPS/JSON")
+Rel(student, task_component, "Manages tasks", "HTTPS/JSON")
+Rel(instructor, auth_component, "Authenticates", "HTTPS/JSON")
+Rel(instructor, task_component, "Views tasks", "HTTPS/JSON")
+Rel(admin, auth_component, "Authenticates", "HTTPS/JSON")
+Rel(admin, task_component, "Manages tasks", "HTTPS/JSON")
+Rel(admin, sync_history, "Monitors sync health", "HTTPS/JSON")
+
+Rel(task_component, data_access, "Reads/writes tasks", "SQL")
+Rel(sync_orchestrator, mycourses_client, "Requests data", "internal call")
+Rel(sync_orchestrator, mapping_component, "Maps data", "internal call")
+Rel(sync_orchestrator, sync_history, "Logs sync results", "internal call")
+Rel(sync_orchestrator, data_access, "Updates tasks and sync data", "SQL")
+
+Rel(mycourses_client, mycourses, "Retrieves courses, assignments, submissions", "HTTPS/JSON")
+
+Rel(data_access, database, "Executes queries", "SQL")
+
+UpdateLayoutConfig($c4ShapeInRow="2")
